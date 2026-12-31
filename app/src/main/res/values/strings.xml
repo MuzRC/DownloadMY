@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DownloadMY</string>
+    <string name="app_subtitle">Pemuat Turun ISO Putus-Sambung Anti-Corrupt</string>
+    <string name="notif_channel_download_name">Muat Turun Aktif</string>
+    <string name="notif_channel_download_desc">Notifikasi kemajuan muat turun fail ISO di latar belakang</string>
+    <string name="notif_channel_updater_name">Kemas Kini Aplikasi</string>
+    <string name="notif_channel_updater_desc">Notifikasi muat turun kemas kini DownloadMY</string>
+</resources>

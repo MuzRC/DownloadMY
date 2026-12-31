@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Perisai Luar Sapphire -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#38BDF8"
+        android:strokeWidth="3.5"
+        android:strokeLineJoin="round"
+        android:pathData="M54,24 L76,32 L76,53 C76,67 66.5,77.5 54,83 C41.5,77.5 32,67 32,53 L32,32 Z" />
+    <!-- Anak Panah Muat Turun -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M51,37 L57,37 L57,54 L64,54 L54,65 L44,54 L51,54 Z" />
+    <!-- Garis Tapak Storan -->
+    <path
+        android:fillColor="#E0F2FE"
+        android:pathData="M43,68 L65,68 L65,72 L43,72 Z" />
+</vector>
