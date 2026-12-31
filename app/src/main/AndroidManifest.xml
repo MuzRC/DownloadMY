@@ -77,6 +77,27 @@
             </intent-filter>
         </activity>
 
+        <!-- Foreground Service Muat Turun ISO (Android 14+ dataSync) -->
+        <service
+            android:name=".service.DownloadForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <!-- Penerima Butang Notifikasi (Jeda / Sambung / Batal) -->
+        <receiver
+            android:name=".receiver.DownloadActionReceiver"
+            android:exported="false" />
+
+        <!-- Pemulihan Auto-Resume Selepas Reboot / Kemaskini -->
+        <receiver
+            android:name=".receiver.BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <!-- FileProvider untuk Buka Fail & Auto-Install APK Kemaskini -->
         <provider
             android:name="androidx.core.content.FileProvider"
