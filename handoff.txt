@@ -26,29 +26,33 @@ Tema UI       : Dwi-Tema (Cyber Sapphire Gelap Lalai & Soft Day Cerah)
 10. Fail workflow GitHub Actions (.github/workflows/build-apk.yml) dijana pada fasa akhir projek.
 
 ------------------------------------------------------------
-1. SPESIFIKASI TERAS & SENI BINA DOWNLOADMY
+1. SPESIFIKASI TERAS & SENI BINA DOWNLOADMY (LENGKAP FASA 1-6)
 ------------------------------------------------------------
 - Mod Enjin Dipilih: HTTP Sahaja (Ringan, stabil 1 stream, tanpa Torrent).
 - Lapisan Data, Storan & OEM (SIAP FASA 2):
-  * DownloadStatus.kt, DownloadEntity.kt (Long sepenuhnya), DownloadConverters.kt, DownloadDao.kt, DownloadDatabase.kt (WAL), PrefsManager.kt, DownloadRepository.kt.
-  * FormatUtils.kt, StorageHelper.kt (StatFs + .part + MediaStore Download/DownloadMY), OemBatteryHelper.kt.
+  * DownloadStatus.kt, DownloadEntity.kt (Long sepenuhnya untuk 3GB+), DownloadConverters.kt, DownloadDao.kt, DownloadDatabase.kt (WAL), PrefsManager.kt, DownloadRepository.kt.
+  * FormatUtils.kt, StorageHelper.kt (StatFs + penampan 512MB + .part + MediaStore Download/DownloadMY), OemBatteryHelper.kt.
 - Enjin HTTP Anti-Corrupt & Anti-Kill 3 Lapis (SIAP FASA 3):
-  * HttpClientProvider.kt, HttpProbeClient.kt, Sha256Verifier.kt, ResumableHttpEngine.kt (Overlap Check 64KB, kunci identiti ETag/Last-Modified, fsync berkala, semakan SHA-256).
+  * HttpClientProvider.kt, HttpProbeClient.kt (GET Range 0-0 / HEAD), Sha256Verifier.kt (penstriman 256KB latar belakang), ResumableHttpEngine.kt (Overlap Check 64KB, kunci identiti 206 + ETag + Last-Modified + saiz, RandomAccessFile + fsync berkala 10/25/50MB, semakan SHA-256).
   * DownloadNotificationHelper.kt, DownloadForegroundService.kt (dataSync + Partial WakeLock + WifiLock + onTimeout Android 15+), DownloadActionReceiver.kt, DownloadResumeWorker.kt, BootReceiver.kt.
 - Antara Muka Skrin Utama, Dialog & Tetapan Minimum (SIAP FASA 4):
-  * DownloadMyTheme.kt, MainUiState.kt, MainViewModel.kt, MainScreen.kt, DownloadCard.kt, AddDownloadDialog.kt, VerifySha256Dialog.kt, SettingsSheet.kt, MainActivity.kt.
+  * DownloadMyTheme.kt (Cyber Sapphire Gelap Lalai & Soft Day Cerah), MainUiState.kt, MainViewModel.kt, MainScreen.kt (Top Bar + Perisai Bateri + 3 Tab + Clipboard Banner + FAB), DownloadCard.kt, AddDownloadDialog.kt, VerifySha256Dialog.kt, SettingsSheet.kt (5 tetapan minimum), MainActivity.kt (ACTION_VIEW, ACTION_SEND, Clipboard Auto-Detect).
 - Sistem In-App Updater Manual (Peraturan 8 - DISAHKAN AKTIF FASA 5):
-  * UpdateModels.kt & UpdateManager.kt: Membaca version.json secara langsung (FORCE_NETWORK + cache-buster) dari MuzRC/DownloadMY, membandingkan versionCode dengan BuildConfig.VERSION_CODE, serta mengurus keadaan reaktif StateFlow<UpdateUiState>.
-  * ApkDownloadService.kt: Foreground Service (dataSync) bersama PARTIAL_WAKE_LOCK dan WifiLock supaya muat turun APK kemas kini berjalan berterusan walaupun skrin dimatikan (screen off), menyokong butang Batal, fsync sebelum tukar nama, dan pengendalian onTimeout() Android 15+.
-  * ApkInstaller.kt: Pemasangan automatik satu kali secara tidak menyekat (non-blocking pada MainLooper dengan kawalan cooldown 2 saat) melalui FileProvider (cache/updates/DownloadMY-update.apk) untuk mengelakkan aplikasi membeku (install freeze), lengkap dengan semakan izin REQUEST_INSTALL_PACKAGES dan pembersihan automatik APK lapuk.
-  * Integrasi UI dalam SettingsSheet.kt & MainActivity.kt: Butang manual "Semak", paparan nota keluaran, butang "Muat Turun & Pasang", bar kemajuan + "Batal Muat Turun", butang "Pasang APK Tersimpan", serta pencetus auto-pasang selamat sebaik pengguna membuka semula aplikasi jika muat turun selesai semasa skrin padam.
-- Aliran Kerja CI/CD GitHub Actions (Peraturan 10 - Rancangan Fasa 6):
-  * .github/workflows/build-apk.yml khusus MuzRC/DownloadMY (versi ikut commit, nota Gemini API, Java 21 + Gradle 8.9 + cache, zipalign & apksigner guna secrets, GitHub Release automatik, auto-update version.json [skip ci], dan Actions Artifacts 14 hari).
+  * UpdateModels.kt & UpdateManager.kt: Membaca version.json secara langsung (FORCE_NETWORK) dari MuzRC/DownloadMY.
+  * ApkDownloadService.kt: Foreground Service (dataSync) + PARTIAL_WAKE_LOCK + WifiLock untuk muat turun APK berterusan walaupun skrin dimatikan (screen off).
+  * ApkInstaller.kt: Auto-install satu kali secara tidak menyekat melalui FileProvider bagi mengelakkan install freeze, lengkap dengan kawalan cooldown, semakan REQUEST_INSTALL_PACKAGES, dan pembersihan APK lapuk.
+  * Integrasi UI penuh dalam SettingsSheet.kt, MainScreen.kt, MainViewModel.kt, dan MainActivity.kt.
+- Aliran Kerja CI/CD GitHub Actions & Pengoptimuman R8 (Peraturan 10 - SIAP FASA 6):
+  * .github/workflows/build-apk.yml khusus MuzRC/DownloadMY: pengiraan versi & versionCode automatik ikut bilangan commit, nota kemas kini Bahasa Melayu (Gemini 3.5 Flash Lite via GEMINI_API_KEY dengan sandaran log asal), Java 21 + Gradle 8.9 + cache, zipalign & apksigner menggunakan repository secrets (KEYSTORE_BASE64, KEY_ALIAS, STORE_PASSWORD, KEY_PASSWORD), GitHub Release automatik (DownloadMY-vX.Y.Z-signed.apk), auto-update version.json ([skip ci]), dan Actions Artifacts 14 hari.
+  * app/proguard-rules.pro diperkukuh untuk binaan R8 release (Room _Impl, enum DownloadStatus, WorkManager, OkHttp, Coroutines, Foreground Services, Receivers & Updater).
 
 ------------------------------------------------------------
-2. STRUKTUR DIREKTORI SEMASA (FASA 5)
+2. STRUKTUR DIREKTORI SEMASA (FASA 6 - LENGKAP)
 ------------------------------------------------------------
 DownloadMY/
+├── .github/
+│   └── workflows/
+│       └── build-apk.yml
 ├── .gitignore
 ├── build.gradle.kts
 ├── gradle.properties
@@ -122,35 +126,29 @@ DownloadMY/
 3. REKOD KERJA (SUDAH / SEDANG / PERANCANGAN)
 ------------------------------------------------------------
 [SUDAH DILAKSANAKAN]
-- PERANCANGAN AWAL: Pengesahan seni bina HTTP-only, anti-corrupt 3GB+ (Long, Overlap Check 64KB, ETag, fsync, SHA-256), anti-kill 3 lapis, 3 saluran tangkap pautan, reka bentuk UI + 5 tetapan minimum, serta rujukan build-apk.yml untuk Fasa 6.
+- PERANCANGAN AWAL: Pengesahan seni bina HTTP-only, anti-corrupt 3GB+ (Long, Overlap Check 64KB, ETag, fsync, SHA-256), anti-kill 3 lapis, 3 saluran tangkap pautan, reka bentuk UI + 5 tetapan minimum, serta rujukan build-apk.yml.
 - FASA 1 (DIJANA & PUSH): Rangka projek asas Gradle/Kotlin/Compose, AndroidManifest.xml penangkap pautan & FileProvider, ikon adaptif Cyber Sapphire, AppConstants.kt, MainActivity.kt asas, dan handoff.txt.
 - FASA 2 (DIJANA & PUSH): Lapisan data Room DB (WAL), PrefsManager, DownloadRepository, FormatUtils, StorageHelper (StatFs + MediaStore Download/DownloadMY), dan OemBatteryHelper.
 - FASA 3 (DIJANA & PUSH): Enjin HTTP Anti-Corrupt (Overlap Check 64KB, ETag/Last-Modified, fsync, SHA-256), DownloadForegroundService (dataSync + WakeLock/WifiLock + onTimeout Android 15+), notifikasi interaktif, WorkManager Auto-Resume, dan BootReceiver.
 - FASA 4 (DIJANA & PUSH): Antara muka penuh Jetpack Compose Dwi-Tema (DownloadMyTheme, MainUiState, MainViewModel, MainScreen 3 tab + Banner Clipboard, DownloadCard, AddDownloadDialog, VerifySha256Dialog, SettingsSheet, MainActivity).
-- FASA 5 (DIJANA - 31 Disember 2026): Sistem In-App Updater manual penuh (UpdateModels.kt, UpdateManager.kt, ApkInstaller.kt [FileProvider bebas install freeze], ApkDownloadService.kt [Foreground Service dataSync + WakeLock/WifiLock untuk muat turun screen-off + auto-install], pendaftaran dalam AndroidManifest.xml, integrasi UI penuh dalam SettingsSheet/MainScreen/MainViewModel/MainActivity, dan kemas kini handoff.txt).
+- FASA 5 (DIJANA & PUSH): Sistem In-App Updater manual (UpdateModels, UpdateManager, ApkInstaller bebas install freeze, ApkDownloadService screen-off dataSync + WakeLock/WifiLock, integrasi UI penuh & pendaftaran Manifest).
+- FASA 6 (DIJANA - 31 Disember 2026): Penjanaan aliran kerja CI/CD GitHub Actions (.github/workflows/build-apk.yml khusus DownloadMY), pengukuhan akhir peraturan R8/ProGuard (app/proguard-rules.pro), dan kemas kini muktamad handoff.txt.
 
 [SEDANG DILAKSANAKAN]
-- Muat turun ZIP Fasa 5, ekstrak ke folder repositori DownloadMY di Termux, dan push Fasa 5 ke branch main.
+- Muat turun ZIP Fasa 6, ekstrak ke folder repositori DownloadMY di Termux, dan push ke branch main untuk mencetuskan kompilasi APK Release pertama di GitHub Actions.
 
 [DALAM PERANCANGAN]
-- FASA 6 (FASA AKHIR): Penjanaan aliran kerja CI/CD GitHub Actions (.github/workflows/build-apk.yml) khusus DownloadMY, semakan akhir R8/ProGuard, dan kemas kini muktamad handoff.txt.
+- Ujian lapangan muat turun fail ISO Linux Mint Xfce (~3GB): uji tangkapan pautan dari browser/Share/Clipboard, semak status HTTP 206, uji Jeda & Sambung (Overlap Check 64KB), uji kunci skrin / force-stop (ketahanan ROM), dan sahkan SHA-256 akhir.
+- Pengesahan aliran In-App Updater (Semak -> Muat Turun screen-off -> Auto-Install) selepas keluaran versi seterusnya diterbitkan di GitHub Releases.
 
 ------------------------------------------------------------
-4. REKOD PERUBAHAN STRUKTUR FAIL (FASA 5)
+4. REKOD PERUBAHAN STRUKTUR FAIL (FASA 6 - FASA AKHIR)
 ------------------------------------------------------------
 [DITAMBAH]
-- app/src/main/java/com/muzrc/downloadmy/updater/UpdateModels.kt
-- app/src/main/java/com/muzrc/downloadmy/updater/UpdateManager.kt
-- app/src/main/java/com/muzrc/downloadmy/updater/ApkInstaller.kt
-- app/src/main/java/com/muzrc/downloadmy/updater/ApkDownloadService.kt
+- .github/workflows/build-apk.yml
 
 [DIUBAH]
-- app/src/main/AndroidManifest.xml
-- app/src/main/java/com/muzrc/downloadmy/ui/MainUiState.kt
-- app/src/main/java/com/muzrc/downloadmy/ui/MainViewModel.kt
-- app/src/main/java/com/muzrc/downloadmy/ui/MainScreen.kt
-- app/src/main/java/com/muzrc/downloadmy/ui/components/SettingsSheet.kt
-- app/src/main/java/com/muzrc/downloadmy/MainActivity.kt
+- app/proguard-rules.pro
 - handoff.txt
 
 [DIPADAM]
