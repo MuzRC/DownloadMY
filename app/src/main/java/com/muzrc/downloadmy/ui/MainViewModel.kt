@@ -2,6 +2,7 @@ package com.muzrc.downloadmy.ui
 
 import android.app.Application
 import android.app.DownloadManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
@@ -14,6 +15,10 @@ import com.muzrc.downloadmy.data.DownloadEntity
 import com.muzrc.downloadmy.data.DownloadRepository
 import com.muzrc.downloadmy.data.DownloadStatus
 import com.muzrc.downloadmy.service.DownloadForegroundService
+import com.muzrc.downloadmy.updater.ApkDownloadService
+import com.muzrc.downloadmy.updater.ApkInstaller
+import com.muzrc.downloadmy.updater.InstallLaunchResult
+import com.muzrc.downloadmy.updater.UpdateManager
 import com.muzrc.downloadmy.util.FormatUtils
 import com.muzrc.downloadmy.util.OemBatteryHelper
 import kotlinx.coroutines.Job
@@ -33,6 +38,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _uiState = MutableStateFlow(
         MainUiState(
             settings = repository.prefsManager.currentSettings,
+            updateState = UpdateManager.state.value,
             isBatteryOptimizedIgnored = OemBatteryHelper.isIgnoringBatteryOptimizations(appContext),
             availableStorageBytes = repository.storageHelper.getAvailableBytes()
         )
@@ -44,6 +50,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val verifyCancelFlag = AtomicBoolean(false)
 
     init {
+        UpdateManager.refreshCachedApk(appContext)
+
         viewModelScope.launch {
             repository.observeAll().collect { list ->
                 _uiState.update { state ->
@@ -60,14 +68,43 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _uiState.update { it.copy(settings = settings) }
             }
         }
+
+        viewModelScope.launch {
+            UpdateManager.state.collect { upd ->
+                _uiState.update { it.copy(updateState = upd) }
+            }
+        }
     }
 
     fun refreshDeviceHealth() {
+        UpdateManager.refreshCachedApk(appContext)
         _uiState.update {
             it.copy(
                 isBatteryOptimizedIgnored = OemBatteryHelper.isIgnoringBatteryOptimizations(appContext),
                 availableStorageBytes = repository.storageHelper.getAvailableBytes()
             )
+        }
+    }
+
+    /**
+     * Jika muat turun kemas kini selesai semasa skrin padam atau di latar belakang,
+     * buka pemasang APK secara automatik sekali sahaja apabila pengguna kembali ke aplikasi.
+     */
+    fun onAppResumedForPendingUpdate(activityContext: Context) {
+        val currentUpdate = UpdateManager.state.value
+        if (!currentUpdate.pendingAutoInstall) return
+
+        val apkFile = ApkInstaller.getValidSavedApk(appContext) ?: run {
+            UpdateManager.consumePendingAutoInstall()
+            return
+        }
+
+        if (ApkInstaller.canRequestPackageInstalls(appContext)) {
+            UpdateManager.consumePendingAutoInstall()
+            val result = ApkInstaller.launchInstall(activityContext, apkFile)
+            if (result is InstallLaunchResult.Failed) {
+                showToast(result.reason)
+            }
         }
     }
 
@@ -593,8 +630,45 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         repository.prefsManager.setWifiOnlyAutoResume(enabled)
     }
 
-    fun onCheckManualUpdatePlaceholder() {
-        showToast("Butang Semak Kemaskini sedia — modul In-App Updater penuh disambungkan pada Fasa 5.")
+    // In-App Updater (Peraturan 8)
+    fun checkForManualUpdate() {
+        viewModelScope.launch {
+            UpdateManager.checkForUpdates(appContext)
+        }
+    }
+
+    fun startUpdateDownload() {
+        val info = _uiState.value.updateState.versionInfo ?: return
+        ApkDownloadService.startUpdateDownload(
+            context = appContext,
+            downloadUrl = info.downloadUrl,
+            versionLabel = info.latestVersion
+        )
+    }
+
+    fun cancelUpdateDownload() {
+        ApkDownloadService.cancelUpdateDownload(appContext)
+    }
+
+    fun installSavedUpdateApk(context: Context) {
+        val apk = ApkInstaller.getValidSavedApk(appContext)
+        if (apk == null) {
+            UpdateManager.refreshCachedApk(appContext)
+            showToast("Tiada fail APK kemas kini tersimpan.")
+            return
+        }
+        UpdateManager.consumePendingAutoInstall()
+        when (val result = ApkInstaller.launchInstall(context, apk)) {
+            InstallLaunchResult.Launched -> Unit
+            InstallLaunchResult.PermissionRequired -> {
+                UpdateManager.updateStatusMessage(
+                    "Sila benarkan 'Pasang aplikasi tidak diketahui' untuk DownloadMY, kemudian ketik Pasang semula."
+                )
+                showToast("Benarkan izin pemasangan APK, kemudian ketik Pasang semula.")
+            }
+            InstallLaunchResult.Throttled -> Unit
+            is InstallLaunchResult.Failed -> showToast(result.reason)
+        }
     }
 
     fun showToast(message: String) {

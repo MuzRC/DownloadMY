@@ -53,6 +53,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         viewModel.refreshDeviceHealth()
+        viewModel.onAppResumedForPendingUpdate(this)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

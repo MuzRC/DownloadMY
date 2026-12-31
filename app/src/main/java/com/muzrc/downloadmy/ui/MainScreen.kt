@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -244,10 +243,11 @@ fun MainScreen(
         onCopiedHash = { viewModel.showToast("Nilai SHA-256 telah disalin ke clipboard.") }
     )
 
-    // Lembaran Tetapan Minimum
+    // Lembaran Tetapan Minimum + In-App Updater Penuh
     SettingsSheet(
         isOpen = uiState.isSettingsOpen,
         settings = uiState.settings,
+        updateState = uiState.updateState,
         isBatteryIgnored = uiState.isBatteryOptimizedIgnored,
         availableStorageBytes = uiState.availableStorageBytes,
         onDismiss = { viewModel.closeSettings() },
@@ -256,7 +256,10 @@ fun MainScreen(
         onSelectMaxRetry = { viewModel.setMaxAutoRetry(it) },
         onToggleWifiOnlyResume = { viewModel.setWifiOnlyAutoResume(it) },
         onToggleDarkTheme = { viewModel.setDarkTheme(it) },
-        onCheckManualUpdate = { viewModel.onCheckManualUpdatePlaceholder() }
+        onCheckManualUpdate = { viewModel.checkForManualUpdate() },
+        onStartUpdateDownload = { viewModel.startUpdateDownload() },
+        onCancelUpdateDownload = { viewModel.cancelUpdateDownload() },
+        onInstallSavedApk = { viewModel.installSavedUpdateApk(context) }
     )
 
     // Dialog Pengesahan Padam

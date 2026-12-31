@@ -83,6 +83,12 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <!-- Foreground Service In-App Updater (Muat Turun Skrin Padam + Auto-Install) -->
+        <service
+            android:name=".updater.ApkDownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
         <!-- Penerima Butang Notifikasi (Jeda / Sambung / Batal) -->
         <receiver
             android:name=".receiver.DownloadActionReceiver"

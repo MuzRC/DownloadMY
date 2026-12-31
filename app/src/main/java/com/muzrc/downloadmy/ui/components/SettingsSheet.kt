@@ -17,17 +17,23 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BatteryChargingFull
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.InstallMobile
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -44,6 +50,8 @@ import androidx.compose.ui.unit.dp
 import com.muzrc.downloadmy.BuildConfig
 import com.muzrc.downloadmy.data.AppSettings
 import com.muzrc.downloadmy.ui.theme.LocalDownloadMyColors
+import com.muzrc.downloadmy.updater.UpdatePhase
+import com.muzrc.downloadmy.updater.UpdateUiState
 import com.muzrc.downloadmy.util.FormatUtils
 import com.muzrc.downloadmy.util.OemBatteryHelper
 
@@ -52,6 +60,7 @@ import com.muzrc.downloadmy.util.OemBatteryHelper
 fun SettingsSheet(
     isOpen: Boolean,
     settings: AppSettings,
+    updateState: UpdateUiState,
     isBatteryIgnored: Boolean,
     availableStorageBytes: Long,
     onDismiss: () -> Unit,
@@ -60,7 +69,10 @@ fun SettingsSheet(
     onSelectMaxRetry: (Int) -> Unit,
     onToggleWifiOnlyResume: (Boolean) -> Unit,
     onToggleDarkTheme: (Boolean) -> Unit,
-    onCheckManualUpdate: () -> Unit
+    onCheckManualUpdate: () -> Unit,
+    onStartUpdateDownload: () -> Unit,
+    onCancelUpdateDownload: () -> Unit,
+    onInstallSavedApk: () -> Unit
 ) {
     if (!isOpen) return
 
@@ -239,7 +251,7 @@ fun SettingsSheet(
 
             HorizontalDivider(color = extColors.cardBorder)
 
-            // 5. Tema & Kemas Kini Aplikasi
+            // 5. Tema & Kemas Kini Aplikasi (In-App Updater Manual)
             SettingSectionTitle("5. Tema & Kemas Kini Aplikasi")
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -272,32 +284,160 @@ fun SettingsSheet(
                 )
             }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(extColors.surfaceElevated)
-                    .padding(12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            // Kad In-App Updater Manual
+            Card(
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, extColors.cardBorder),
+                colors = CardDefaults.cardColors(containerColor = extColors.surfaceElevated)
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "DownloadMY v${BuildConfig.VERSION_NAME}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = "Kemas kini manual (sokong muat turun skrin padam)",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                OutlinedButton(onClick = onCheckManualUpdate) {
-                    Icon(Icons.Rounded.SystemUpdate, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Semak")
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "DownloadMY v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "Muat turun latar belakang (skrin padam) & auto-pasang",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        OutlinedButton(
+                            onClick = onCheckManualUpdate,
+                            enabled = updateState.phase != UpdatePhase.CHECKING && updateState.phase != UpdatePhase.DOWNLOADING
+                        ) {
+                            if (updateState.phase == UpdatePhase.CHECKING) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp
+                                )
+                            } else {
+                                Icon(Icons.Rounded.SystemUpdate, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Semak")
+                            }
+                        }
+                    }
+
+                    if (!updateState.statusMessage.isNullOrBlank()) {
+                        val statusColor = when (updateState.phase) {
+                            UpdatePhase.UPDATE_AVAILABLE, UpdatePhase.DOWNLOADED -> extColors.success
+                            UpdatePhase.ERROR -> extColors.danger
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                        Text(
+                            text = updateState.statusMessage,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = statusColor
+                        )
+                    }
+
+                    // Nota Kemas Kini jika versi baharu tersedia
+                    if (updateState.phase == UpdatePhase.UPDATE_AVAILABLE && updateState.versionInfo != null) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(MaterialTheme.colorScheme.surface)
+                                .padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "Apa Yang Baharu (v${updateState.versionInfo.latestVersion}):",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = updateState.versionInfo.releaseNotes,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+
+                        Button(
+                            onClick = onStartUpdateDownload,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Muat Turun & Pasang v${updateState.versionInfo.latestVersion}")
+                        }
+                    }
+
+                    // Bar Kemajuan & Butang Batal semasa muat turun
+                    if (updateState.phase == UpdatePhase.DOWNLOADING) {
+                        if (updateState.totalBytes > 0L) {
+                            LinearProgressIndicator(
+                                progress = { (updateState.progressPercent / 100f).coerceIn(0f, 1f) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(7.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                            )
+                        } else {
+                            LinearProgressIndicator(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(7.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            val sizePart = if (updateState.totalBytes > 0L) {
+                                "${FormatUtils.formatBytes(updateState.downloadedBytes)} / ${FormatUtils.formatBytes(updateState.totalBytes)}"
+                            } else {
+                                FormatUtils.formatBytes(updateState.downloadedBytes)
+                            }
+                            Text(
+                                text = sizePart,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = "${updateState.progressPercent}% • ${FormatUtils.formatSpeed(updateState.speedBytesPerSec)}",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+
+                        OutlinedButton(
+                            onClick = onCancelUpdateDownload,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Batal Muat Turun")
+                        }
+                    }
+
+                    // Butang Pasang APK Tersimpan jika ada APK sah dalam cache
+                    if (!updateState.cachedApkPath.isNullOrBlank() && updateState.phase != UpdatePhase.DOWNLOADING) {
+                        FilledTonalButton(
+                            onClick = onInstallSavedApk,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Rounded.InstallMobile, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Pasang APK Tersimpan")
+                        }
+                    }
                 }
             }
 

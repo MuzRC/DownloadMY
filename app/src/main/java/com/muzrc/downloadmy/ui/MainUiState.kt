@@ -3,6 +3,7 @@ package com.muzrc.downloadmy.ui
 import com.muzrc.downloadmy.core.ProbeResult
 import com.muzrc.downloadmy.data.AppSettings
 import com.muzrc.downloadmy.data.DownloadEntity
+import com.muzrc.downloadmy.updater.UpdateUiState
 import com.muzrc.downloadmy.util.StorageCheckResult
 
 enum class DownloadTab(val titleMs: String) {
@@ -38,6 +39,7 @@ data class MainUiState(
     val selectedTab: DownloadTab = DownloadTab.ACTIVE,
     val allDownloads: List<DownloadEntity> = emptyList(),
     val settings: AppSettings = AppSettings(),
+    val updateState: UpdateUiState = UpdateUiState(),
     val isBatteryOptimizedIgnored: Boolean = false,
     val availableStorageBytes: Long = 0L,
     val clipboardCandidateUrl: String? = null,
