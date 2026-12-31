@@ -33,26 +33,24 @@ Tema UI       : Dwi-Tema (Cyber Sapphire Gelap Lalai & Soft Day Cerah)
   * DownloadStatus.kt, DownloadEntity.kt (Long sepenuhnya), DownloadConverters.kt, DownloadDao.kt, DownloadDatabase.kt (WAL), PrefsManager.kt, DownloadRepository.kt.
   * FormatUtils.kt, StorageHelper.kt (StatFs + .part + MediaStore Download/DownloadMY), OemBatteryHelper.kt.
 - Enjin HTTP Anti-Corrupt & Anti-Kill 3 Lapis (SIAP FASA 3):
-  * HttpClientProvider.kt: OkHttpClient berpusat (timeout stabil, redirect penuh, Accept-Encoding identity).
-  * HttpProbeClient.kt: Ujian pra-muat turun menggunakan GET Range: bytes=0-0 (sandaran HEAD) untuk mengesan 206 Partial Content, saiz sebenar Long (Content-Range), nama fail, ETag & Last-Modified.
-  * Sha256Verifier.kt: Kiraan SHA-256 penstriman 256KB di latar belakang dengan kemajuan peratusan & sokongan semakan terus pada fail tempatan mahupun content:// URI MediaStore.
-  * ResumableHttpEngine.kt: Enjin muat turun HTTP 1-stream selamat untuk fail 3GB+ — menggunakan saiz sebenar partFile.length(), Overlap Check 64KB semasa resume, penguncian identiti (206 + ETag + Last-Modified + saiz), RandomAccessFile + fsync() berkala (10/25/50MB) & pada setiap jeda/ralat, pengesanan penutupan awal pelayan, pengesahan SHA-256 sebelum eksport, dan pemuktamadan automatik.
-  * DownloadNotificationHelper.kt: Notifikasi aktif senyap (progress bar, saiz, kelajuan, ETA, butang Jeda & Batal) + notifikasi status selesai/ralat/corrupt dengan butang Sambung.
-  * DownloadForegroundService.kt: Foreground Service (dataSync) + Partial WakeLock + WifiLock + baris gilir selamat + auto-retry berperingkat + pengendalian onTimeout() Android 15+.
-  * DownloadActionReceiver.kt: Pengendali klik butang notifikasi (Jeda/Sambung/Batal).
-  * DownloadResumeWorker.kt & BootReceiver.kt: Sandaran WorkManager (NetworkType CONNECTED/UNMETERED) untuk auto-resume selepas talian pulih, reboot, atau jika ROM memotong servis (dengan fallback notifikasi Sambung jika Android 12+ menyekat FGS latar belakang).
-- 3 Saluran Auto-Detect Pautan dari Browser:
-  * Intent Filter ACTION_VIEW & Menu Share ACTION_SEND [SIAP FASA 1].
-  * Clipboard Auto-Detect Banner apabila aplikasi dibuka di foreground (Rancangan Fasa 4).
-- Reka Bentuk UI & Tetapan Minimum (Rancangan Fasa 4):
-  * Top Bar (DownloadMY, status perisai bateri, butang Tetapan) + 3 Tab (Aktif | Dijeda / Ralat | Selesai) + DownloadCard + Banner Clipboard + FAB Tambah + AddDownloadDialog + SettingsSheet.
+  * HttpClientProvider.kt, HttpProbeClient.kt, Sha256Verifier.kt, ResumableHttpEngine.kt (Overlap Check 64KB, kunci identiti ETag/Last-Modified, fsync berkala, semakan SHA-256).
+  * DownloadNotificationHelper.kt, DownloadForegroundService.kt (dataSync + Partial WakeLock + WifiLock + onTimeout Android 15+), DownloadActionReceiver.kt, DownloadResumeWorker.kt, BootReceiver.kt.
+- Antara Muka Skrin Utama, Dialog & Tetapan Minimum (SIAP FASA 4):
+  * DownloadMyTheme.kt: Dwi-Tema Cyber Sapphire (Gelap Lalai) & Soft Day (Cerah) dengan LocalDownloadMyColors & bar sistem edge-to-edge.
+  * MainUiState.kt & MainViewModel.kt: Pengurusan aliran reaktif senarai muat turun, 3 saluran tangkap pautan (ACTION_VIEW, ACTION_SEND, Clipboard Auto-Detect), semakan pantas mirror, kawalan Jeda/Sambung/Mula Semula/Batal/Padam, buka fail/folder siap, dan semakan semula SHA-256 secara manual.
+  * MainScreen.kt: Top Bar (DownloadMY, ikon perisai Anti-Kill bateri, ikon Tetapan), 3 Tab (Aktif | Dijeda / Ralat | Selesai), Banner Clipboard Pintar, senarai DownloadCard, FAB Tambah, dan pengesahan padam.
+  * DownloadCard.kt: Kad muat turun lengkap dengan lencana status, Resume 206, SHA-256, bar kemajuan, saiz/kelajuan/ETA, kotak ralat, dan butang tindakan mengikut status.
+  * AddDownloadDialog.kt: Dialog muat turun baharu (tampal URL, butang Semak Mirror 206, baki storan StatFs, nama fail boleh ubah, input SHA-256 pilihan).
+  * VerifySha256Dialog.kt: Semak & bandingkan SHA-256 mana-mana fail selesai secara latar belakang dengan butang salin/tampal.
+  * SettingsSheet.kt: 5 Tetapan Minimum (Lokasi Download/DownloadMY, Sela fsync 10/25/50MB, Had Auto-Retry + Wi-Fi Sahaja, Pembantu Anti-Kill OEM, Dwi-Tema + butang manual Semak Kemaskini sedia untuk Fasa 5).
+  * MainActivity.kt: Permintaan izin POST_NOTIFICATIONS (Android 13+), tangkapan pautan ACTION_VIEW/ACTION_SEND (onCreate & onNewIntent), dan imbasan Clipboard selamat pada onWindowFocusChanged.
 - Sistem In-App Updater (Peraturan 8 - Rancangan Fasa 5):
-  * Butang manual "Semak Kemaskini" membaca version.json dari MuzRC/DownloadMY, muat turun APK berterusan walaupun skrin padam (Foreground Service dataSync + WakeLock + WifiLock), dan auto-install melalui FileProvider tanpa install freeze.
+  * UpdateManager baca version.json dari MuzRC/DownloadMY, ApkDownloadService muat turun APK berterusan walaupun skrin padam (Foreground Service dataSync + WakeLock + WifiLock), ApkInstaller auto-install melalui FileProvider tanpa install freeze, dan penyambungan penuh butang manual dalam SettingsSheet.
 - Aliran Kerja CI/CD GitHub Actions (Peraturan 10 - Rancangan Fasa 6):
   * Diadaptasi daripada rujukan build-apk.yml khusus untuk MuzRC/DownloadMY.
 
 ------------------------------------------------------------
-2. STRUKTUR DIREKTORI SEMASA (FASA 3)
+2. STRUKTUR DIREKTORI SEMASA (FASA 4)
 ------------------------------------------------------------
 DownloadMY/
 ├── .gitignore
@@ -87,6 +85,17 @@ DownloadMY/
         │   ├── service/
         │   │   ├── DownloadForegroundService.kt
         │   │   └── DownloadNotificationHelper.kt
+        │   ├── ui/
+        │   │   ├── MainScreen.kt
+        │   │   ├── MainUiState.kt
+        │   │   ├── MainViewModel.kt
+        │   │   ├── components/
+        │   │   │   ├── AddDownloadDialog.kt
+        │   │   │   ├── DownloadCard.kt
+        │   │   │   ├── SettingsSheet.kt
+        │   │   │   └── VerifySha256Dialog.kt
+        │   │   └── theme/
+        │   │       └── DownloadMyTheme.kt
         │   ├── util/
         │   │   ├── FormatUtils.kt
         │   │   ├── OemBatteryHelper.kt
@@ -113,35 +122,33 @@ DownloadMY/
 ------------------------------------------------------------
 [SUDAH DILAKSANAKAN]
 - PERANCANGAN AWAL: Pengesahan seni bina HTTP-only, anti-corrupt 3GB+ (Long, Overlap Check 64KB, ETag, fsync, SHA-256), anti-kill 3 lapis, 3 saluran tangkap pautan, reka bentuk UI + 5 tetapan minimum, serta rujukan build-apk.yml untuk Fasa 6.
-- FASA 1 (DIJANA & PUSH): Pembinaan rangka projek asas Kotlin + Jetpack Compose, AndroidManifest.xml penangkap pautan & FileProvider, ikon adaptif Cyber Sapphire, AppConstants.kt, MainActivity.kt asas, dan handoff.txt.
-- FASA 2 (DIJANA & PUSH): Pembinaan penuh lapisan data & utiliti (DownloadStatus, DownloadEntity, DownloadConverters, DownloadDao, DownloadDatabase [WAL], PrefsManager, DownloadRepository, FormatUtils, StorageHelper, OemBatteryHelper, dan kemas kini handoff.txt).
-- FASA 3 (DIJANA - 31 Disember 2026): Pembinaan penuh Enjin Muat Turun HTTP Anti-Corrupt & Anti-Kill 3 Lapis (HttpClientProvider, HttpProbeClient, Sha256Verifier, ResumableHttpEngine [Overlap Check 64KB + ETag/Last-Modified + fsync + SHA-256], DownloadNotificationHelper, DownloadForegroundService [dataSync + WakeLock/WifiLock + onTimeout Android 15+], DownloadActionReceiver, DownloadResumeWorker, BootReceiver, ic_notif_download.xml, pendaftaran komponen dalam AndroidManifest.xml, dan kemas kini handoff.txt).
+- FASA 1 (DIJANA & PUSH): Rangka projek asas Gradle/Kotlin/Compose, AndroidManifest.xml penangkap pautan & FileProvider, ikon adaptif Cyber Sapphire, AppConstants.kt, MainActivity.kt asas, dan handoff.txt.
+- FASA 2 (DIJANA & PUSH): Lapisan data Room DB (WAL), PrefsManager, DownloadRepository, FormatUtils, StorageHelper (StatFs + MediaStore Download/DownloadMY), dan OemBatteryHelper.
+- FASA 3 (DIJANA & PUSH): Enjin HTTP Anti-Corrupt (Overlap Check 64KB, ETag/Last-Modified, fsync, SHA-256), DownloadForegroundService (dataSync + WakeLock/WifiLock + onTimeout Android 15+), notifikasi interaktif, WorkManager Auto-Resume, dan BootReceiver.
+- FASA 4 (DIJANA - 31 Disember 2026): Antara muka Jetpack Compose penuh (DownloadMyTheme dwi-tema Cyber Sapphire & Soft Day, MainUiState, MainViewModel, MainScreen 3 tab + Banner Clipboard, DownloadCard, AddDownloadDialog, VerifySha256Dialog, SettingsSheet 5 tetapan minimum, kemas kini MainActivity.kt, dan kemas kini handoff.txt).
 
 [SEDANG DILAKSANAKAN]
-- Muat turun ZIP Fasa 3, ekstrak ke folder repositori DownloadMY di Termux, dan push Fasa 3 ke branch main.
+- Muat turun ZIP Fasa 4, ekstrak ke folder repositori DownloadMY di Termux, dan push Fasa 4 ke branch main.
 
 [DALAM PERANCANGAN]
-- FASA 4: Antara Muka Skrin Utama & Dialog Jetpack Compose (Dwi-Tema Cyber Sapphire & Soft Day, MainViewModel, MainScreen 3 tab, DownloadCard, Clipboard Auto-Detect Banner, AddDownloadDialog, SettingsSheet, kemas kini MainActivity.kt).
-- FASA 5: Sistem Kemas Kini Dalam Aplikasi / In-App Updater (UpdateManager baca version.json, ApkDownloadService screen-off, ApkInstaller FileProvider bebas freeze, integrasi butang manual dalam SettingsSheet & pendaftaran servis dalam AndroidManifest.xml).
+- FASA 5: Sistem Kemas Kini Dalam Aplikasi / In-App Updater (UpdateModels, UpdateManager baca version.json, ApkDownloadService screen-off dataSync + WakeLock/WifiLock, ApkInstaller FileProvider bebas install freeze, penyambungan penuh butang manual dalam SettingsSheet & MainViewModel, serta pendaftaran ApkDownloadService dalam AndroidManifest.xml).
 - FASA 6: Aliran Kerja CI/CD (.github/workflows/build-apk.yml khusus DownloadMY) + semakan akhir R8/ProGuard & handoff.txt.
 
 ------------------------------------------------------------
-4. REKOD PERUBAHAN STRUKTUR FAIL (FASA 3)
+4. REKOD PERUBAHAN STRUKTUR FAIL (FASA 4)
 ------------------------------------------------------------
 [DITAMBAH]
-- app/src/main/java/com/muzrc/downloadmy/core/HttpClientProvider.kt
-- app/src/main/java/com/muzrc/downloadmy/core/HttpProbeClient.kt
-- app/src/main/java/com/muzrc/downloadmy/core/ResumableHttpEngine.kt
-- app/src/main/java/com/muzrc/downloadmy/core/Sha256Verifier.kt
-- app/src/main/java/com/muzrc/downloadmy/service/DownloadNotificationHelper.kt
-- app/src/main/java/com/muzrc/downloadmy/service/DownloadForegroundService.kt
-- app/src/main/java/com/muzrc/downloadmy/receiver/DownloadActionReceiver.kt
-- app/src/main/java/com/muzrc/downloadmy/receiver/BootReceiver.kt
-- app/src/main/java/com/muzrc/downloadmy/worker/DownloadResumeWorker.kt
-- app/src/main/res/drawable/ic_notif_download.xml
+- app/src/main/java/com/muzrc/downloadmy/ui/theme/DownloadMyTheme.kt
+- app/src/main/java/com/muzrc/downloadmy/ui/MainUiState.kt
+- app/src/main/java/com/muzrc/downloadmy/ui/MainViewModel.kt
+- app/src/main/java/com/muzrc/downloadmy/ui/MainScreen.kt
+- app/src/main/java/com/muzrc/downloadmy/ui/components/DownloadCard.kt
+- app/src/main/java/com/muzrc/downloadmy/ui/components/AddDownloadDialog.kt
+- app/src/main/java/com/muzrc/downloadmy/ui/components/VerifySha256Dialog.kt
+- app/src/main/java/com/muzrc/downloadmy/ui/components/SettingsSheet.kt
 
 [DIUBAH]
-- app/src/main/AndroidManifest.xml
+- app/src/main/java/com/muzrc/downloadmy/MainActivity.kt
 - handoff.txt
 
 [DIPADAM]
